@@ -559,6 +559,7 @@ export function buildWorld() {
   loadGlb(group, "models/hai_dang.glb", -34, -28, 15, 0);
   loadGlb(group, "models/thuyen_canh_doi.glb", 4, 1, 4, 0.6);
   loadGlb(group, "models/thuyen_canh_doi.glb", 13, -5, 3.4, -0.9);
+  loadGlb(group, "models/cay_da_mieu.glb", -120, -90, 16, 0.3);
   regionTint(group);
   lanterns(group);
   detailBoards(group);
