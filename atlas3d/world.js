@@ -553,6 +553,7 @@ export function buildWorld() {
   loadGlb(group, "models/nha_ba_gian.glb", -31.7, 11.3, 5, 0.1);
   loadGlb(group, "models/nha_ba_gian.glb", -38, 16, 4.2, -0.5);
 
+  loadGlb(group, "models/cau_ngoi.glb", 0, 15, 6, 0);
   regionTint(group);
   lanterns(group);
   detailBoards(group);
