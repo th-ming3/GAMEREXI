@@ -436,6 +436,33 @@ function lanterns(group) {
   kit.build(group);
 }
 
+
+// ---- real GLB landmarks exported from Blender MCP ----
+function loadGlb(group, url, x, z, targetH, yaw) {
+  if (!window.__GLTFLoader) {
+    const sc = document.createElement('script');
+    sc.type = 'module';
+    sc.textContent = "import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; window.__GLTFLoader = GLTFLoader;";
+    document.head.appendChild(sc);
+  }
+  const tryLoad = () => {
+    if (!window.__GLTFLoader) return setTimeout(tryLoad, 200);
+    new window.__GLTFLoader().load(url, (g) => {
+      const obj = g.scene;
+      const box3 = new THREE.Box3().setFromObject(obj);
+      const size = box3.getSize(new THREE.Vector3());
+      const k = targetH / (size.y || 1);
+      obj.scale.setScalar(k);
+      const c = box3.getCenter(new THREE.Vector3());
+      obj.position.set(x - c.x * k, Math.max(terrainHeight(x, z), SEA + .2) - box3.min.y * k, z - c.z * k);
+      obj.rotation.y = yaw || 0;
+      obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      group.add(obj);
+    }, undefined, () => {});
+  };
+  tryLoad();
+}
+
 function detailBoards(group) {                   // 64 detail points as floating preview boards
   const loader = new THREE.TextureLoader();
   for (const d of DETAILS) {
@@ -522,6 +549,7 @@ export function buildWorld() {
   waterfalls(group);
   bigWaterfalls(group);
   boatsAndMarket(group);
+  loadGlb(group, "models/tam_quan_gate.glb", -64.1, -0.4, 9, 0.2);
   regionTint(group);
   lanterns(group);
   detailBoards(group);
