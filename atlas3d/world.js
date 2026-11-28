@@ -550,6 +550,9 @@ export function buildWorld() {
   bigWaterfalls(group);
   boatsAndMarket(group);
   loadGlb(group, "models/tam_quan_gate.glb", -64.1, -0.4, 9, 0.2);
+  loadGlb(group, "models/nha_ba_gian.glb", -31.7, 11.3, 5, 0.1);
+  loadGlb(group, "models/nha_ba_gian.glb", -38, 16, 4.2, -0.5);
+
   regionTint(group);
   lanterns(group);
   detailBoards(group);
