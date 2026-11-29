@@ -551,15 +551,15 @@ export function buildWorld() {
   boatsAndMarket(group);
   loadGlb(group, "models/tam_quan_gate.glb", -64.1, -0.4, 9, 0.2);
   loadGlb(group, "models/nha_ba_gian.glb", -31.7, 11.3, 5, 0.1);
-  loadGlb(group, "models/nha_ba_gian.glb", -38, 16, 4.2, -0.5);
+  loadGlb(group, "models/nha_ba_gian.glb", -92.3, 11.4, 4.2, -0.5);
 
-  loadGlb(group, "models/cau_ngoi.glb", 0, 15, 6, 0);
-  loadGlb(group, "models/mieu_bia_rua.glb", -19, 8, 5.5, 0);
-  loadGlb(group, "models/coi_xay_gio.glb", 25, 18, 8, 0.6);
-  loadGlb(group, "models/hai_dang.glb", -34, -28, 15, 0);
-  loadGlb(group, "models/thuyen_canh_doi.glb", 4, 1, 4, 0.6);
-  loadGlb(group, "models/thuyen_canh_doi.glb", 13, -5, 3.4, -0.9);
-  loadGlb(group, "models/cay_da_mieu.glb", -120, -90, 16, 0.3);
+  loadGlb(group, "models/cau_ngoi.glb", -31.7, -19.1, 6, 0);
+  loadGlb(group, "models/mieu_bia_rua.glb", -99.7, -23.8, 5.5, 0);
+  loadGlb(group, "models/coi_xay_gio.glb", -32.4, 66.4, 8, 0.6);
+  loadGlb(group, "models/hai_dang.glb", -48.6, 40.7, 15, 0);
+  loadGlb(group, "models/thuyen_canh_doi.glb", -72.2, -34.3, 4, 0.6);
+  loadGlb(group, "models/thuyen_canh_doi.glb", 29.0, -46.3, 3.4, -0.9);
+  loadGlb(group, "models/cay_da_mieu.glb", -42.1, 34.8, 16, 0.3);
   regionTint(group);
   lanterns(group);
   detailBoards(group);
