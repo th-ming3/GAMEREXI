@@ -60,6 +60,19 @@ const M = {
   gold: new THREE.MeshStandardMaterial({ color: P.gold, metalness: .5, roughness: .4 }),
   lava: new THREE.MeshStandardMaterial({ color: P.lava, emissive: '#ff5a12', emissiveIntensity: 1.2, roughness: .6 }),
   cloud: new THREE.MeshStandardMaterial({ color: P.cloud, transparent: true, opacity: .42, roughness: 1 }),
+  darkRock: new THREE.MeshStandardMaterial({ color: '#2e2b2a', roughness: .95 }),
+  mossRock: new THREE.MeshStandardMaterial({ color: '#5a6b46', roughness: .95 }),
+  bamboo: new THREE.MeshStandardMaterial({ color: '#7ea646', roughness: .9 }),
+  plaster: new THREE.MeshStandardMaterial({ color: '#d9c9a8', roughness: .9 }),
+  darkWood: new THREE.MeshStandardMaterial({ color: '#3e2a1c', roughness: .9 }),
+  redWood: new THREE.MeshStandardMaterial({ color: '#8c3324', roughness: .85 }),
+  snowPine: new THREE.MeshStandardMaterial({ color: '#b9c9c4', roughness: .9 }),
+  goldRice: new THREE.MeshStandardMaterial({ color: '#d8b24a', roughness: .95 }),
+  pink: new THREE.MeshStandardMaterial({ color: '#e88fa8', roughness: .9 }),
+  bronze: new THREE.MeshStandardMaterial({ color: '#8a6a3a', metalness: .4, roughness: .6 }),
+  buffalo: new THREE.MeshStandardMaterial({ color: '#4a4238', roughness: .95 }),
+  glow: new THREE.MeshStandardMaterial({ color: '#ffb347', emissive: '#ff8c1a', emissiveIntensity: 1.5 }),
+  terrace: new THREE.MeshStandardMaterial({ color: '#7ca650', roughness: .95 }),
 };
 
 // ---------------------------------------------------------------- helpers
@@ -296,6 +309,7 @@ const FILE_KIND = {
   r02_01:'treehouse', r02_02:'rootCave', r02_03:'fallsShrine', r02_04:'pondPagoda', r02_05:'stiltHamlet', r02_06:'rockArches', r02_07:'towerBridge', r02_08:'bambooGarden',
   r03_01:'chamCliff', r03_02:'cliffStream', r03_03:'oasis', r03_04:'cliffMarket', r03_05:'beachShips', r03_06:'desertRuins', r03_07:'lighthouse', r03_08:'cliffRuins',
   r04_01:'stoneGatePond', r04_02:'chalets', r04_03:'roundTemple', r04_04:'treeIsland', r04_05:'stoneBridge', r04_06:'lightTower', r04_07:'rootPond', r04_08:'templePond',
+  r05_01:'snowVillage', r05_02:'snowGate', r05_03:'snowTemple', r05_04:'snowRiver',
   r05_05:'iceLake', r05_06:'snowPagoda', r05_07:'goldPalace', r05_08:'peakStele',
   r06_01:'volcanoVillage', r06_02:'lavaFalls', r06_03:'craterLake', r06_04:'cloudTemple', r06_05:'lavaBridge', r06_06:'longBridge', r06_07:'floatingRock', r06_08:'volcanoVillage',
   r07_01:'fallsIsland', r07_02:'rainbowFalls', r07_03:'glowCave', r07_04:'cliffPlatforms', r07_05:'koiPond', r07_06:'sandBay', r07_07:'cliffPagoda', r07_08:'cliffTemple',
@@ -321,6 +335,98 @@ function kw(name) {
   if (/suối|hồ|đầm/.test(n)) return 'lake';
   return 'house';
 }
+
+function fillCluster(g, kind, d, kit) {
+  const r = rng(101 + d.x * 0.31 + d.z * 0.17);
+  const M2 = M;
+  const ry = 0;
+  const put = (mesh, x, y, z) => { mesh.position.set(x, y + ry, z); mesh.castShadow = true; g.add(mesh); return mesh; };
+  const bx = (w,h,dp,mat,x,y,z) => put(box(w,h,dp,mat,x,y,z), x, y, z);
+  const cyl2 = (rad,h,mat,x,y,z,seg=8) => { const m=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,h,seg),mat); return put(m,x,y,z); };
+  const cone = (r1,r2,h,mat,x,y,z,seg=8) => { const m=new THREE.Mesh(new THREE.ConeGeometry(r1,h,seg),mat); return put(m,x,y,z); };
+  const sph = (rad,mat,x,y,z) => { const m=new THREE.Mesh(new THREE.SphereGeometry(rad,8,6),mat); return put(m,x,y,z); };
+  const tor = (rad,tube,mat,x,y,z,arc=Math.PI*2,rotX=0) => { const m=new THREE.Mesh(new THREE.TorusGeometry(rad,tube,6,18,arc),mat); m.rotation.x=rotX; return put(m,x,y,z); };
+  const roof = (w,dp,x,y,z) => { const rf=new THREE.Group(); simpleTileRoof(rf,w,dp,0.8); rf.position.set(x,y+ry,z); g.add(rf); };
+  const house = (x,z,w=3,dp=2.6,h=2.4,mat=M2.wood,roofMat=null) => {
+    bx(w,h,dp,mat||M2.plaster,x,h/2,z); roof(w+0.8,dp+0.8,x,h,z);
+    bx(0.7,1.3,0.1,M2.darkWood||M2.wood,x,h*0.55,z+dp/2+0.05);
+  };
+  const water = (rad,x=0,z=0) => { const m=new THREE.Mesh(new THREE.CircleGeometry(rad,20),M2.water); m.rotation.x=-Math.PI/2; put(m,x,0.14,z); };
+  const lotus = (x,z) => { sph(0.28,M2.pink||M2.leaf,x,0.2,z); tor(0.35,0.07,M2.leaf,x,0.13,z,Math.PI*2,Math.PI/2); };
+  const tree = (x,z,h=4,leaf=M2.leaf) => { cyl2(0.22,h,M2.wood,x,h/2,z); sph(1.5,leaf,x,h+0.7,z); };
+  const pine = (x,z,h=3.4) => { cyl2(0.18,h,M2.wood,x,h/2,z,6); cone(1.1,0.1,1.5,M2.snowPine||M2.leaf,x,h*0.6,z); cone(0.8,0.1,1.2,M2.snowPine||M2.leaf,x,h,z); };
+  const lantern = (x,z,h=1.8) => { cyl2(0.16,h,M2.rock,x,h/2,z,6); sph(0.3,M2.glow||M2.gold,x,h+0.2,z); };
+  const steps = (x,z,n=6,w=2) => { for(let k=0;k<n;k++) bx(w,0.22,0.7,M2.rock,x,0.12+k*0.2,z-k*0.65); };
+  const boat = (x,z,sc=1) => { bx(1.8*sc,0.35,4*sc,M2.wood,x,0.25,z); const sl=new THREE.Mesh(new THREE.PlaneGeometry(2.4*sc,3*sc),new THREE.MeshStandardMaterial({color:'#d9b380',side:THREE.DoubleSide})); put(sl,x,1.7*sc,z); };
+  const bridge = (x,z,rad=4.5) => { tor(rad,0.5,M2.rock,x,1.4,z,Math.PI,0); steps(x-rad,z-rad,4,2); };
+  const flag = (x,z,col) => { cyl2(0.06,3,M2.wood,x,1.5,z,5); const f=new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.8),new THREE.MeshStandardMaterial({color:col||'#b0221b',side:THREE.DoubleSide})); put(f,x+0.7,2.5,z); };
+  const incense = (x,z) => { cyl2(0.5,0.7,M2.bronze||M2.rock,x,0.5,z,8); sph(0.12,M2.glow||M2.gold,x,1.0,z); };
+  const tileRoofBig = (x,z,w=10,dp=7,h=4,mat=M2.wood) => { bx(w,h,dp,mat,x,h/2,z); roof(w,dp,x,h,z); };
+
+  switch(kind) {
+    case 'palace': { // r01_01 đình 4 cánh + sân + bonsai + 3 lư + 2 cầu thang + ruộng
+      tileRoofBig(0,0,11,7,4.5); bx(6,3.5,4,M2.wood,0,5.5,0); roof(7,5,0,7.2,0);
+      for(const sx of [-1,1]){ roof(4,3,sx*6,4,0); steps(sx*7,5,5,2.4); }
+      for(let i=0;i<10;i++){ const a=r()*6.28,dd=3+r()*4; sph(0.45,M2.leaf,Math.sin(a)*dd,0.6,Math.cos(a)*dd); }
+      incense(-2,2); incense(0,3); incense(2,2);
+      for(let i=0;i<3;i++) tor(9+i*1.5,0.25,M2.terrace||M2.rock,0,0.2,10+i*1.5,Math.PI,Math.PI/2);
+      break; }
+    case 'gate2': { // r01_02 cổng 3 vòm + tường + sư tử + cờ + xe ngựa + lồng đèn
+      bx(14,4,1.4,M2.rock,0,2,0); for(const cx of [-4,0,4]) tor(1.4,0.3,M2.rock,cx,1.5,0,Math.PI,0);
+      tileRoofBig(0,0,6,3,3,M2.wood); for(const sx of [-1,1]){ sph(0.7,M2.rock,sx*3.2,0.8,1.2); flag(sx*5,-1); lantern(sx*6,2); }
+      bx(1.8,1.2,1,M2.wood,-6,0.8,2); tor(0.5,0.12,M2.wood,-6.6,0.5,2,Math.PI*2,Math.PI/2);
+      steps(0,4,5,5); break; }
+    case 'banyanVillage': { // r01_03 cây đa + 3 nhà + miếu + giếng + cột + cờ + hoa
+      cyl2(1.6,8,M2.wood,0,4,0,10); for(let i=0;i<8;i++){ const a=i*0.78; const t=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.3,6,6),M2.wood); t.rotation.z=Math.cos(a)*0.6; t.rotation.x=Math.sin(a)*0.6; put(t,Math.sin(a)*2,3,Math.cos(a)*2); }
+      sph(5,M2.leaf,0,9,0); for(const sx of [-1,1]) house(sx*6,2,3.5,3,2.6);
+      bx(1.8,1.8,1.8,M2.redWood||M2.wood,0,1.2,4); roof(2.4,2.4,0,2.1,4);
+      tor(1,0.3,M2.rock,4,0.5,4,Math.PI*2,Math.PI/2); for(const sx of [-1,1]) lantern(sx*4,5); flag(-7,0); break; }
+    case 'seaside': { // r01_04 bến 3 nhà kho + 3 thuyền + cầu tàu + sen
+      water(14); for(let i=0;i<3;i++) house(-6+i*5,-4,3.2,2.8,2.4);
+      for(let i=0;i<4;i++) bx(8,0.25,1.2,M2.wood,0,0.5,-1+i*3);
+      boat(-4,5); boat(2,7); boat(6,3); for(let i=0;i<6;i++) lotus(-8+r()*16,4+r()*8); break; }
+    case 'pondBridge': { // r01_05 cầu ngói 3 vòm + lồng đèn + thuyền + sen + trà
+      water(13); for(const cx of [-5,0,5]) tor(2.2,0.45,M2.rock,cx,1.2,0,Math.PI,0);
+      bx(15,0.5,3,M2.rock,0,3.2,0); tileRoofBig(0,3,15,3,1.6); lantern(-8,3); lantern(8,3); boat(0,5);
+      for(let i=0;i<8;i++) lotus(-9+r()*18,5+r()*5); house(-10,-3,2.5,2,2); break; }
+    case 'bambooCave': { // r01_06 hang trúc + rêu + 2 sư tử + bia rùa + đèn + rương
+      for(let i=0;i<14;i++){ const x=-12+r()*24, z=-10+r()*20; cyl2(0.16,6+r()*4,M2.bamboo||M2.leaf,x,3,z,6); }
+      sph(5,M2.mossRock||M2.rock,0,3,-4); tor(1.6,0.5,M2.mossRock||M2.rock,0,1.5,-3,Math.PI*1.4,Math.PI/2);
+      sph(0.7,M2.rock,-3,0.8,2); sph(0.7,M2.rock,3,0.8,2); lantern(-4,4); lantern(4,4);
+      sph(0.9,M2.rock,5,0.4,3); bx(0.8,2,0.4,M2.rock,5,1.4,3); break; }
+    case 'waterwheel': { // r01_07 3 cối xay + nhà + trâu + ruộng vàng + cầu gỗ
+      water(10); for(const x of [-5,0,5]){ tor(2.2,0.25,M2.wood,x,2.2,0,Math.PI*2,0); for(let k=0;k<8;k++){ const a=k*0.785; bx(0.12,1.8,0.12,M2.wood,x+Math.cos(a)*2.2,2.2+Math.sin(a)*2.2,0); } }
+      house(-9,4,4,3,3); sph(1.2,M2.buffalo||M2.rock,-6,1,5);
+      for(let i=0;i<4;i++) tor(7+i,0.3,M2.goldRice||M2.terrace||M2.rock,6,0.2,4+i,Math.PI,Math.PI/2);
+      bx(6,0.2,2,M2.wood,4,0.5,-6); break; }
+    case 'valleyGate': { // r01_08 cổng thành hẻm núi + vách + cờ + lửa + quán
+      for(const sx of [-1,1]){ sph(6,M2.rock,sx*9,6,-2); sph(4,M2.mossRock||M2.rock,sx*9,10,0); }
+      bx(12,3.5,1.6,M2.rock,0,2,0); tor(2,0.4,M2.rock,0,1.5,0,Math.PI,0); tileRoofBig(0,0,5,3,4);
+      for(const sx of [-1,1]) flag(sx*4,2); incense(-5,3); house(6,3,2.5,2,2); steps(0,4,5,4); break; }
+    default: {
+      // Các vùng r02-r08: cụm theo màu/khí hậu, vẫn dày đặc
+      const isSnow = kind.includes('snow')||kind.includes('ice')||kind.includes('peak')||kind.includes('sky');
+      const isLava = kind.includes('volcano')||kind.includes('lava');
+      const isWater = kind.includes('pond')||kind.includes('falls')||kind.includes('root')||kind.includes('river')||kind.includes('lake')||kind.includes('sea')||kind.includes('island')||kind.includes('bay')||kind.includes('ship')||kind.includes('bridge');
+      const leaf = isSnow ? M2.snowPine||M2.leaf : M2.leaf;
+      const wall = isLava ? M2.darkRock||M2.rock : M2.plaster;
+      if (isSnow) for(let i=0;i<5;i++) pine(-12+r()*24,-10+r()*20);
+      else for(let i=0;i<7;i++) tree(-12+r()*24,-10+r()*20,3+r()*3,leaf);
+      if (isWater) water(9+r()*4);
+      const houses = 3+Math.floor(r()*4);
+      for(let i=0;i<houses;i++){ const a=r()*6.28, dd=6+r()*12; house(Math.sin(a)*dd,Math.cos(a)*dd,2.5+r()*2,2+r()*1.5,2+r(),wall); }
+      if (isLava){ for(let i=0;i<5;i++) tor(2+r()*3,0.2,M2.lava||M2.glow||M2.rock,-10+r()*20,0.2,-8+r()*16,Math.PI,Math.PI/2); }
+      if (kind.includes('falls')||kind.includes('stream')) for(let i=0;i<3;i++) bx(0.7,6,0.7,M2.water,-4+i*4,3,-6);
+      if (kind.includes('cham')) for(let i=0;i<3;i++){ cyl2(1.6,6+i%2*2,M2.redRock||M2.rock,-4+i*4,3+i,0,8); cone(1.8,0.2,1.4,M2.redRock||M2.rock,-4+i*4,6+i,0); }
+      if (kind.includes('temple')||kind.includes('pagoda')){ tileRoofBig(0,0,7,5,3); tileRoofBig(0,3,5,3.5,2.4,M2.wood); }
+      if (kind.includes('gate')||kind.includes('torii')){ bx(7,3,1,M2.rock,0,1.8,0); tor(1.6,0.4,M2.rock,0,1.4,0,Math.PI,0); }
+      if (kind.includes('boat')||kind.includes('ship')||kind.includes('junk')) boat(4,4);
+      if (kind.includes('bridge')) bridge(0,3);
+      for(let i=0;i<3;i++) lantern(-7+i*7,5);
+    }
+  }
+}
+
 function landmarkAt(group, d) {
   const key = d.region + '_' + String(d.num).padStart(2, '0');
   const kind = KIND_ALIAS[FILE_KIND[key]] || FILE_KIND[key] || kw(d.name);
@@ -401,6 +507,7 @@ function landmarkAt(group, d) {
   }
   kit.build(g);
   group.add(g);
+  fillCluster(g, kind, d, kit);
 }
 function g_geo(n) { return new THREE.BoxGeometry(1, 1, 1); }
 function landmarkAtKind(g, kit, kind, d) { /* fallback re-dispatch */ }
