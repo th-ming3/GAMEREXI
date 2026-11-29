@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đại Việt Atlas 3D — 73 Bản Đồ Thật</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#07111d;color:#eef4fa;font-family:system-ui,"Segoe UI",sans-serif;overflow:hidden}
+#view{position:fixed;inset:0}
+.top{position:fixed;left:16px;top:14px;z-index:10;pointer-events:none}
+.top h1{margin:0;font-size:18px;color:#f5c35b;letter-spacing:.4px}
+.top p{margin:4px 0 0;font-size:12px;color:#9fb6cb}
+.bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:94vw;background:rgba(10,20,34,.86);border:1px solid #2a4058;border-radius:14px;padding:8px 10px}
+button{background:#152a3f;color:#dbe9f5;border:1px solid #2a4058;border-radius:9px;padding:7px 11px;font-size:12px;cursor:pointer;transition:.15s}
+button:hover{background:#1e3c58;border-color:#5ce0c4}
+button.on{background:#f5c35b;color:#18202c;border-color:#f5c35b;font-weight:700}
+.side{position:fixed;right:16px;top:16px;z-index:10;width:290px;max-height:88vh;overflow:auto;background:rgba(10,20,34,.9);border:1px solid #2a4058;border-radius:14px;padding:12px}
+.side h3{margin:0 0 8px;font-size:13px;color:#5ce0c4}
+.side .it{padding:7px 9px;border-radius:8px;font-size:12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.side .it:hover{background:#1b334b}
+.side .it.on{background:#24405c;color:#f5c35b}
+.side .it b{font-size:10px;color:#7f97ad;min-width:18px}
+.hint{position:fixed;left:16px;bottom:18px;z-index:10;font-size:11px;color:#7f97ad;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div class="top"><h1>ĐẠI VIỆT ATLAS 3D — 73 BẢN ĐỒ THẬT</h1><p>Kéo chuột xoay · Cuộn zoom · Chọn khu bên phải · 8/8 cảnh mỗi khu</p></div>
+<div class="side"><h3>8 KHU VỰC · 64 CẢNH</h3><div id="list"></div></div>
+<div class="bar" id="bar"></div>
+<div class="hint">Texture: 73 ảnh gốc từ regional_atlas (3).html<br>Cấp 1: Toàn lục địa · Cấp 2: 8 khu · Cấp 3: 64 chi tiết</div>
+<script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+<script>
+const REG=[
+ {id:'r01',name:'Đồng Bằng Kinh Kỳ'},
+ {id:'r02',name:'Đại Thụ Cây Đa Thần'},
+ {id:'r03',name:'Tháp Chăm & Đá Đỏ'},
+ {id:'r04',name:'Rừng Đước Ngập Mặn'},
+ {id:'r05',name:'Đỉnh Tuyết Hoàng Liên'},
+ {id:'r06',name:'Hắc Sơn Núi Lửa'},
+ {id:'r07',name:'Thiên Khanh Sơn Đoòng'},
+ {id:'r08',name:'Tiên Giới Đảo Bay'}
+];
+let curR=0, curD=0, scene, cam, renderer, panel, worldPanel, group, drag=false, px=0, py=0, az=0, el=0, zoom=760;
+const loader=new THREE.TextureLoader();
+const TEX={};
+function tex(url,cb){ if(TEX[url]){cb(TEX[url]);return;} loader.load(url,t=>{TEX[url]=t;cb(t);}); }
+function init(){
+ scene=new THREE.Scene(); scene.background=new THREE.Color(0x07111d);
+ cam=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,1,20000);
+ renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ document.getElementById('view').appendChild(renderer.domElement);
+ group=new THREE.Group(); scene.add(group);
+ const amb=new THREE.AmbientLight(0xffffff,1.5); scene.add(amb);
+ const dl=new THREE.DirectionalLight(0xffffff,1.1); dl.position.set(300,500,600); scene.add(dl);
+ worldPanel=new THREE.Mesh(new THREE.PlaneGeometry(1000,620),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,side:THREE.DoubleSide}));
+ worldPanel.position.z=-160; group.add(worldPanel);
+ panel=new THREE.Group();
+ group.add(panel);
+ for(let i=0;i<3;i++){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(1000,620),new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+  panel.add(m);
+ }
+ tex('atlas_refs/world.webp',t=>{worldPanel.material.map=t;worldPanel.material.needsUpdate=true;});
+ buildUI(); show(0,0);
+ window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+ const c=renderer.domElement;
+ c.addEventListener('mousedown',e=>{drag=true;px=e.clientX;py=e.clientY;});
+ window.addEventListener('mouseup',()=>drag=false);
+ window.addEventListener('mousemove',e=>{if(!drag)return;az+=(e.clientX-px)*.003;el+=(e.clientY-py)*.002;el=Math.max(-.5,Math.min(.5,el));px=e.clientX;py=e.clientY;});
+ c.addEventListener('wheel',e=>{zoom=Math.max(360,Math.min(1500,zoom+e.deltaY*.6));e.preventDefault();},{passive:false});
+ (function loop(){requestAnimationFrame(loop);group.rotation.y=az;panel.rotation.x=el;cam.position.set(0,0,zoom);cam.lookAt(0,0,0);renderer.render(scene,cam);})();
+}
+function buildUI(){
+ const L=document.getElementById('list');
+ REG.forEach((r,i)=>{const d=document.createElement('div');d.className='it';d.id='rg'+i;d.innerHTML='<b>'+r.id.slice(1)+'</b>'+r.name;d.onclick=()=>show(i,0);L.appendChild(d);});
+ const B=document.getElementById('bar');
+ const w=document.createElement('button');w.textContent='🌏 Toàn lục địa';w.onclick=()=>{curD=-1;update();};B.appendChild(w);
+ for(let k=1;k<=8;k++){const b=document.createElement('button');b.id='dt'+k;b.textContent='0'+k;b.onclick=()=>show(curR,k-1);B.appendChild(b);}
+}
+function show(r,d){curR=r;curD=d;update();}
+function makeLayers(url,base){
+ const img=new Image(); img.crossOrigin='anonymous';
+ img.onload=()=>{
+  const H=img.height,W=img.width;
+  const bands=[[0,H*0.34,-70],[H*0.30,H*0.45,0],[H*0.68,H*0.32,70]];
+  bands.forEach((bd,i)=>{
+   const c=document.createElement('canvas'); c.width=W; c.height=Math.max(2,Math.round(bd[1]));
+   const x=c.getContext('2d'); x.drawImage(img,0,bd[0],W,bd[1],0,0,W,bd[1]);
+   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+   let m=base.children[i];
+   if(!m){m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false}));base.add(m);}
+   const fh=bd[1]/H;
+   m.geometry.dispose(); m.geometry=new THREE.PlaneGeometry(1000,620*fh);
+   m.material.map=t;m.material.needsUpdate=true;
+   const yOff=(0.5-(bd[0]+bd[1]*0.5)/H)*620;
+   m.position.set(0,yOff,bd[2]);
+   m.renderOrder=i;
+  });
+ };
+ img.src=url;
+}
+function update(){
+ REG.forEach((_,i)=>document.getElementById('rg'+i).classList.toggle('on',i===curR));
+ for(let k=1;k<=8;k++)document.getElementById('dt'+k).classList.toggle('on',k-1===curD);
+ const url=curD<0?'atlas_refs/world.webp':`atlas_refs/detail_${REG[curR].id}_0${curD+1}.webp`;
+ makeLayers(url,panel);
+ worldPanel.visible=curD<0;
+}
+init();
+</script>
+</body>
+</html>
