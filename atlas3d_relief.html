@@ -33,7 +33,7 @@ let cur=0,az=0,el=0,zoom=780,drag=false,px=0,py=0,mesh,scene,cam,renderer,glbGro
 /* world bounds từ world-map-data.js: minX -1794 maxX 6006, minZ -2644.2 maxZ 2035.8 → plane 1000x620 */
 const BX={min:-1794,max:6006,minZ:-2644.2,maxZ:2035.8};
 function w2p(x,z){return [ (x-BX.min)/(BX.max-BX.min)*1000-500, (z-BX.minZ)/(BX.maxZ-BX.minZ)*620-310 ];}
-const GLB_DET=[{id:'r01_01',x:-310.5,z:-264.0},{id:'r01_02',x:-103.5,z:-56.0},{id:'r01_03',x:126.5,z:-136.0},{id:'r01_04',x:-161.0,z:176.0}];
+const GLB_DET=[{id:'r01_01',x:-310.5,z:-264.0},{id:'r01_02',x:-103.5,z:-56.0},{id:'r01_03',x:126.5,z:-136.0},{id:'r01_04',x:-161.0,z:176.0},{id:'r02_01',x:221.0,z:-1480.8},{id:'r08_01',x:4983.0,z:-2154.1}];
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x07111d);
  cam=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,1,20000);
@@ -51,7 +51,7 @@ function init(){
  window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
  const L=document.getElementById('list');REG.forEach((r,i)=>{const d=document.createElement('div');d.className='it'+(i===0?' on':'');d.id='rg'+i;d.textContent=r[0]+' '+r[1];d.onclick=()=>show(i,0);L.appendChild(d)});
   const B=document.getElementById('bar');const w=document.createElement('button');w.textContent='🌏 Toàn lục địa';w.onclick=()=>load('atlas_refs/world.webp',-1);B.appendChild(w);
-  const g=document.createElement('button');g.id='glbbtn';g.textContent='🏛️ GLB thật (4)';g.onclick=()=>toggleGlb();B.appendChild(g);
+  const g=document.createElement('button');g.id='glbbtn';g.textContent='🏛️ GLB thật (6)';g.onclick=()=>toggleGlb();B.appendChild(g);
  for(let k=1;k<=8;k++){const b=document.createElement('button');b.id='d'+k;b.textContent='0'+k;b.onclick=()=>show(cur,k-1);B.appendChild(b)}
  (function loop(){requestAnimationFrame(loop);mesh.rotation.y=az;mesh.rotation.x=el;cam.position.set(0,0,zoom);cam.lookAt(0,0,0);renderer.render(scene,cam)})();
  show(0,0);
