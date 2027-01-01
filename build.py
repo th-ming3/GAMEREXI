@@ -175,7 +175,7 @@ else:
     soldier_b64 = base64.b64encode(io.open(os.path.join(ROOT, 'assets/models/soldier.glb'), 'rb').read()).decode()
     game_pack = (read('src/game/adventure.js') + '\n' + read('src/game/physics.js') + '\n' + read('src/game/player-quest.js')).replace('__SOLDIER_B64__', soldier_b64).replace('</script>', '<\\/script>')
 
-app_game = wrap(world + '\n' + game_pack)
+app_game = wrap(world + '\n' + read('src/game/aaa-graphics.js') + '\n' + game_pack)
 app_invite = wrap(world)
 
 
