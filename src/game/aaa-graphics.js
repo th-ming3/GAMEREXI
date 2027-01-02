@@ -112,7 +112,7 @@
       var g1 = 180 + n * 70; d[o] = g1; d[o + 1] = g1; d[o + 2] = g1; d[o + 3] = 255;
     }
   });
-  detailTex = new THREE.CanvasTexture((function () {
+  detailTex = (function () {
     var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d');
     var img = g.createImageData(256, 256); var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     var grid = []; for (var i = 0; i < 33 * 33; i++) grid.push(rnd());
@@ -125,7 +125,7 @@
     }
     g.putImageData(img, 0, 0);
     var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
-  })());
+  })();
   detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping;
   bumpTex = detailTex;
   detailFine = detailTex.clone(); detailFine.needsUpdate = true; detailFine.repeat.set(3, 3);
