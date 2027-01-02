@@ -1,4 +1,4 @@
-const CACHE = 'canhdong-19e52ea0d40f';
+const CACHE = 'canhdong-d0ec454d9e86';
 const CORE = ['./game.html', './manifest.webmanifest', './assets/icons/icon-192.png', './assets/icons/icon-512.png'];
 
 self.addEventListener('install', event => {
