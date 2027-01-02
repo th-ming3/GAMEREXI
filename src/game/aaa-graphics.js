@@ -95,6 +95,141 @@
     keyLight.shadow.normalBias = 0.035;
   }
 
+  /* ---------- art pass: terrain detail, water shaders, mountain ranges ---------- */
+  var waterMats = [], detailTex, bumpTex, detailFine, worldRoot = window.__garden || scene;
+  (function paintCanvas(size, fn) {
+    var c = document.createElement('canvas'); c.width = c.height = size;
+    var g = c.getContext('2d'); var img = g.createImageData(size, size); fn(img.data, size); g.putImageData(img, 0, 0);
+    return c;
+  })(256, function (d, S) {
+    var seed = 1337; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var grid = []; for (var i = 0; i < 65 * 65; i++) grid.push(rnd());
+    function val(x, y) { var ix = Math.floor(x) % 64, iy = Math.floor(y) % 64; var fx = x - Math.floor(x), fy = y - Math.floor(y); fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); var a = grid[iy * 65 + ix], b = grid[iy * 65 + ix + 1], c = grid[(iy + 1) * 65 + ix], e = grid[(iy + 1) * 65 + ix + 1]; return (a + (b - a) * fx) + ((c + (e - c) * fx) - (a + (b - a) * fx)) * fy; }
+    for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) {
+      var u = x / S, v = y / S;
+      var n = val(u * 8, v * 8) * 0.55 + val(u * 16, v * 16) * 0.3 + val(u * 32, v * 32) * 0.15;
+      var o = (y * S + x) * 4;
+      var g1 = 180 + n * 70; d[o] = g1; d[o + 1] = g1; d[o + 2] = g1; d[o + 3] = 255;
+    }
+  });
+  detailTex = new THREE.CanvasTexture((function () {
+    var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d');
+    var img = g.createImageData(256, 256); var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var grid = []; for (var i = 0; i < 33 * 33; i++) grid.push(rnd());
+    function val(x, y) { var ix = Math.floor(x) % 32, iy = Math.floor(y) % 32; var fx = x - Math.floor(x), fy = y - Math.floor(y); fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); var a = grid[iy * 33 + ix], b = grid[iy * 33 + ix + 1], c = grid[(iy + 1) * 33 + ix], e = grid[(iy + 1) * 33 + ix + 1]; return (a + (b - a) * fx) + ((c + (e - c) * fx) - (a + (b - a) * fx)) * fy; }
+    for (var y = 0; y < 256; y++) for (var x = 0; x < 256; x++) {
+      var u = x / 256, v = y / 256;
+      var n = val(u * 6, v *6) * 0.5 + val(u * 14, v * 14) * 0.3 + val(u * 34, v * 34) * 0.2;
+      var b = 170 + n * 85, o = (y * 256 + x) * 4;
+      img.data[o] = b; img.data[o + 1] = b; img.data[o + 2] = b; img.data[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  })());
+  detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping;
+  bumpTex = detailTex;
+  detailFine = detailTex.clone(); detailFine.needsUpdate = true; detailFine.repeat.set(3, 3);
+
+  /* water shader */
+  function makeWater() {
+    var uniforms = { uTime: { value: 0 }, uSunDir: { value: sunDir.clone() }, uDeep: { value: new THREE.Color(0x0d4f63) }, uShallow: { value: new THREE.Color(0x2b9bb0) }, uSky: { value: new THREE.Color(0xbcd9f2) } };
+    var mat = new THREE.ShaderMaterial({
+      uniforms: uniforms,
+      vertexShader: 'varying vec3 vW; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
+      fragmentShader: [
+        'varying vec3 vW; uniform float uTime; uniform vec3 uSunDir; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uSky;',
+        'void main(){',
+        '  vec2 p = vW.xz;',
+        '  float w1 = sin(p.x * 0.42 + uTime * 1.25) * 0.5 + sin(p.y * 0.55 - uTime * 1.05) * 0.5;',
+        '  float w2 = sin((p.x + p.y) * 0.85 + uTime * 1.75) * 0.5 + sin((p.x - p.y) * 1.3 - uTime * 0.9) * 0.5;',
+        '  vec3 n = normalize(vec3(w1 * 0.16, 1.0, w2 * 0.16));',
+        '  vec3 v = normalize(cameraPosition - vW);',
+        '  float fres = pow(1.0 - max(dot(v, n), 0.0), 3.0);',
+        '  vec3 col = mix(uDeep, uShallow, clamp(0.35 + 0.25 * w1 + fres * 0.4, 0.0, 1.0));',
+        '  col = mix(col, uSky, fres * 0.82);',
+        '  vec3 hv = normalize(normalize(uSunDir) + v);',
+        '  float spec = pow(max(dot(n, hv), 0.0), 300.0) * 2.2 + pow(max(dot(n, hv), 0.0), 36.0) * 0.18;',
+        '  col += vec3(1.0, 0.9, 0.72) * spec;',
+        '  float foam = smoothstep(0.62, 0.98, sin(p.x * 1.35 + uTime * 0.65) * sin(p.y * 1.45 - uTime * 0.7) * 0.5 + 0.5) * 0.07;',
+        '  col += vec3(0.88, 0.96, 1.0) * foam;',
+        '  gl_FragColor = vec4(col, 1.0);',
+        '}'
+      ].join('\n')
+    });
+    waterMats.push(mat);
+    return mat;
+  }
+
+  /* improved far mountain ring */
+  (function mountainRing() {
+    var oldHills = [];
+    worldRoot.traverse(function (o) { if (o.isMesh && o.material && o.material.color && o.geometry && o.geometry.type === 'ConeGeometry') { var hx = o.material.color.getHex(); if (hx === 0x8ba0b5 || hx === 0x7b93a8) oldHills.push(o); } });
+    oldHills.forEach(function (o) { o.visible = false; });
+    var geo = new THREE.ConeGeometry(1, 1, 26, 9, true);
+    geo.translate(0, 0.5, 0);
+    var pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
+    var cLow = new THREE.Color(0x44605a), cRock = new THREE.Color(0x7f8d9a), cSnow = new THREE.Color(0xf2f6fb);
+    for (var i = 0; i < pos.count; i++) {
+      var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      var a = Math.atan2(z, x);
+      var cr = 1 + 0.22 * Math.sin(a * 3 + y * 6.0) + 0.12 * Math.sin(a * 7 - y * 11.0);
+      pos.setX(i, x * cr); pos.setZ(i, z * cr);
+      var t = y;
+      var col = new THREE.Color();
+      if (t < 0.45) col.copy(cLow).lerp(cRock, t / 0.45);
+      else if (t < 0.78) col.copy(cRock);
+      else col.copy(cRock).lerp(cSnow, Math.min(1, (t - 0.78) / 0.18));
+      colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    var mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.0 });
+    var range = new THREE.Group(); range.name = '__aaaMountains';
+    for (var k = 0; k < 34; k++) {
+      var ang = (k / 34) * Math.PI * 2 + (k % 4) * 0.04;
+      var r = 78 + (k % 7) * 9;
+      var h = 13 + (k % 9) * 4.5;
+      var m = new THREE.Mesh(geo, mat);
+      m.position.set(Math.cos(ang) * r, -2.5, Math.sin(ang) * r);
+      m.scale.set(13 + (k % 5) * 4.5, h, 11 + (k % 4) * 4.0);
+      m.rotation.y = ang * 2.3 + k;
+      m.castShadow = false; m.receiveShadow = false;
+      range.add(m);
+    }
+    worldRoot.add(range);
+  })();
+
+  /* upgrade terrain + flat materials + water */
+  worldRoot.traverse(function (o) {
+    if (!o.isMesh || !o.material) return;
+    var mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (var mi = 0; mi < mats.length; mi++) {
+      var m = mats[mi];
+      if (!m || !m.isMaterial) continue;
+      var hx = m.color ? m.color.getHex() : -1;
+      if (hx === 0x2c7d8f || hx === 0x1d7a8c || hx === 0x2b8fa6) {
+        var wm = makeWater();
+        if (Array.isArray(o.material)) o.material[mi] = wm; else o.material = wm;
+        continue;
+      }
+      if (!m.isMeshStandardMaterial) continue;
+      var g = o.geometry;
+      if (m.vertexColors && g && g.attributes && g.attributes.position && g.attributes.position.count > 1500) {
+        if (!g.attributes.uv) {
+          var p = g.attributes.position, uv = new Float32Array(p.count * 2);
+          for (var vi = 0; vi < p.count; vi++) { uv[vi * 2] = p.getX(vi) * 0.045; uv[vi * 2 + 1] = p.getZ(vi) * 0.045; }
+          g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        }
+        m.map = detailTex; m.bumpMap = bumpTex; m.bumpScale = 0.6; m.roughness = Math.min(1, (m.roughness || 0.9) + 0.02); m.needsUpdate = true;
+      } else if (!m.map && !m.transparent && hx !== -1 && hx !== 0xffffff && hx !== 0x000000 && g && g.attributes && g.attributes.uv && g.attributes.position && g.attributes.position.count < 600) {
+        m.map = detailFine; m.bumpMap = detailFine; m.bumpScale = 0.35; m.needsUpdate = true;
+      }
+    }
+  });
+
+  /* atmosphere: match fog to horizon tint for aerial perspective */
+  if (scene.fog) { scene.fog.color.set(0xd9d5bd); scene.fog.near = 58; scene.fog.far = 200; }
+
   /* ---------- dust motes particles ---------- */
   function makeSoftTex() {
     var c = document.createElement('canvas'); c.width = c.height = 64;
@@ -276,6 +411,7 @@
         posAttr.needsUpdate = true;
       }
       skyUniforms.uTime.value = tAll;
+      for (var wmI = 0; wmI < waterMats.length; wmI++) waterMats[wmI].uniforms.uTime.value = tAll;
       skyMesh.position.copy(cam_.position);
 
       renderer.setRenderTarget(rtScene);
