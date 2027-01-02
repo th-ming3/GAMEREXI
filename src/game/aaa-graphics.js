@@ -156,6 +156,7 @@
         '}'
       ].join('\n')
     });
+    mat.color = new THREE.Color(0x1d7a8c);
     waterMats.push(mat);
     return mat;
   }
